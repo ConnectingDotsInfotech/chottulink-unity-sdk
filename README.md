@@ -1,114 +1,110 @@
 # ChottuLink Unity SDK
 
+Dynamic links, deep links and attribution for Unity (Android and iOS).
+
+This page covers installation and a quick start. For the full guides, see the
+[ChottuLink documentation](https://docs.chottulink.com/get-started/unity-setup).
+
 ## Installation
 
-Use **one** of the two methods below. Do not install both in the same project, or
-Unity will report duplicate classes.
+Use **one** of the two methods below. Do not install both in the same project, or Unity will
+report duplicate classes.
 
 ### Option A: Unity Package Manager (git URL)
 
 In Unity, open **Window → Package Manager → + → Add package from git URL…** and enter:
 
 ```
-https://github.com/ConnectingDotsInfotech/chottulink-unity-sdk.git#v1.0.0-beta.1
+https://github.com/ConnectingDotsInfotech/chottulink-unity-sdk.git#v1.0.0-beta.2
 ```
 
-Replace `v1.0.0` with the release tag you want. You can also add it to
-`Packages/manifest.json` directly:
+Replace `v1.0.0` with the release you want. Git must be installed on your computer.
+
+You can also add it to `Packages/manifest.json`:
 
 ```json
-"com.chottulink.unitysdk": "https://github.com/ConnectingDotsInfotech/chottulink-unity-sdk.git#v1.0.0-beta.1"
+"com.chottulink.unitysdk": "https://github.com/ConnectingDotsInfotech/chottulink-unity-sdk.git#v1.0.0-beta.2"
 ```
 
 ### Option B: `.unitypackage`
 
-Download `ChottuLink.unitypackage` from the release and import it with
-**Assets → Import Package → Custom Package…**.
+Download the `.unitypackage` from the
+[Releases page](https://github.com/ConnectingDotsInfotech/chottulink-unity-sdk/releases) and import
+it with **Assets → Import Package → Custom Package…**.
 
-### Switching from `.unitypackage` to UPM
-
-Delete the `Assets/ChottuLink` folder first, then add the package by git URL.
+To switch from `.unitypackage` to UPM, delete the `Assets/ChottuLink` folder first, then add the
+package by git URL.
 
 ### Requirements
 
 - Unity 2021.3 or newer
-- Android: the SDK's Java dependencies (Gson, OkHttp, Install Referrer) are added to the
-  Gradle build automatically.
-- iOS: `ChottuLinkSDK.xcframework` is linked and embedded automatically after the Xcode
-  project is generated.
+- Android: the SDK's Java dependencies (Gson, OkHttp, Install Referrer) are added to the Gradle
+  build automatically. You do not need to edit `mainTemplate.gradle`.
+- iOS: `ChottuLinkSDK.xcframework` is linked and embedded automatically.
 
-## Public API
+### Platform setup
 
-### Existing Dynamic Link APIs
-- `Init(string apiKey)`
-- `CreateDynamicLink(CLDynamicLinkParameters, Action<string> onSuccess, Action<string> onError)`
-- `GetAppLinkDataFromUrl(string shortUrl, Action<ResolvedLink> onSuccess, Action<string> onError)`
-- `OnLinkReceived`
-- `OnLinkReceivedWithMeta`
+Receiving links needs a small one-time setup on each platform: an intent filter and an
+`onNewIntent` call on Android, and Associated Domains on iOS. Follow the
+[Unity setup guide](https://docs.chottulink.com/get-started/unity-setup).
 
-### Parity APIs
-- `Identify(CustomerMeta customerMeta, Action<string> onSuccess, Action<string> onError)`
-- `TrackLead(LeadMeta leadMeta, Action<string> onSuccess, Action<string> onError)`
-- `TrackConversion(ConversionMeta conversionMeta, Action<string> onSuccess, Action<string> onError)`
-- `TrackEvent(string eventName, Dictionary<string, object> metadata, Action<string> onSuccess, Action<string> onError)`
-- `Flush(Action<string> onSuccess, Action<string> onError)`
-- `Logout(Action<string> onSuccess, Action<string> onError)`
-- `OptOut(bool enabled, Action<string> onSuccess, Action<string> onError)`
-- `IsOptedOut(Action<bool> onSuccess, Action<string> onError)`
-- `GetAttributionData(Action<AttributionData> onSuccess, Action<string> onError)`
-- `GetApiKey(Action<string> onSuccess, Action<string> onError)`
+## Quick start
 
-## Data Models
+### 1. Initialize
 
-### `CustomerMeta`
-- `id` (required)
-- `name`
-- `email`
-- `phone`
-- `emailSha256`
-- `phoneSha256`
+Get your API key from the ChottuLink dashboard and call `Init` once when your app starts.
 
-### `LeadMeta`
-- `eventName`
-- `metadata` (`Dictionary<string, object>`)
+```csharp
+void Start()
+{
+    ChottuLink.Init("your_api_key");
+}
+```
 
-### `ConversionMeta`
-- `revenue` (required, must be greater than 0; otherwise `onError` is called with `validation_error`)
-- `currency`
-- `eventName`
-- `productId`
-- `transactionId`
-- `metadata` (`Dictionary<string, object>`)
+### 2. Create a link
 
-### `AttributionData`
-- `attributionType`
-- `installId`
-- `matchFound`
-- `matchType`
-- `shortUrl`
-- `clickedShortUrl`
-- `destinationUrl`
-- `destinationWithUtm`
-- `utmSource`
-- `utmMedium`
-- `utmCampaign`
-- `utmTerm`
-- `utmContent`
-- `isAttributed`
+`domain` and `link` are required. Everything else is optional.
 
-## Callback Payload Contract
+```csharp
+var parameters = new CLDynamicLinkParameters
+{
+    domain = "yourapp.chottu.link",
+    link = "https://example.com/product/42"
+};
 
-- Success payloads for parity APIs are returned as a JSON envelope:
-  - `{"data": ...}`
-- Error payloads are returned as:
-  - `{"code":"...","message":"...","details":"..."}`
-- Dynamic link callback payloads remain unchanged for backward compatibility.
+ChottuLink.CreateDynamicLink(parameters,
+    shortLink => Debug.Log("Created: " + shortLink),
+    error => Debug.LogError("Error: " + error));
+```
 
-## Migration Note
+More options (UTM fields, social preview, behaviour per platform, custom path):
+[Create links in Unity](https://docs.chottulink.com/create-links/unity-create).
 
-- `TrackSignup` has been renamed to `TrackLead`.
-- Integrations using signup naming should migrate to lead naming in Unity code and analytics mappings.
+### 3. Receive a link
 
-## Out Of Scope
+Subscribe to `OnLinkReceived`. It fires when the app is opened from a ChottuLink.
 
-- Device-id helper APIs are intentionally not exposed in this Unity SDK surface.
+```csharp
+void OnEnable()  { ChottuLink.OnLinkReceived += OnLink; }
+void OnDisable() { ChottuLink.OnLinkReceived -= OnLink; }
+
+void OnLink(string link)
+{
+    Debug.Log("Link received: " + link);
+
+    // Optional: get the destination URL behind the short link.
+    ChottuLink.GetAppLinkDataFromUrl(link,
+        resolved => Debug.Log("Destination: " + resolved.link),
+        error => Debug.LogError("Error: " + error));
+}
+```
+
+More details: [Receive links in Unity](https://docs.chottulink.com/receive-link/unity-receive).
+
+## Documentation
+
+| Topic | Link |
+|---|---|
+| Setup (Android, iOS, init) | https://docs.chottulink.com/get-started/unity-setup |
+| Create links | https://docs.chottulink.com/create-links/unity-create |
+| Receive links | https://docs.chottulink.com/receive-link/unity-receive |
