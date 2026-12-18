@@ -1,6 +1,6 @@
 {
   "name": "com.chottulink.unitysdk",
-  "version": "1.0.0-beta.2",
+  "version": "1.0.0",
   "displayName": "ChottuLink Unity SDK",
   "description": "ChottuLink deep link and attribution SDK for Unity.",
   "unity": "2021.3",

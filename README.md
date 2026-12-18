@@ -15,7 +15,7 @@ report duplicate classes.
 In Unity, open **Window → Package Manager → + → Add package from git URL…** and enter:
 
 ```
-https://github.com/ConnectingDotsInfotech/chottulink-unity-sdk.git#v1.0.0-beta.2
+https://github.com/ConnectingDotsInfotech/chottulink-unity-sdk.git#v1.0.0
 ```
 
 Replace `v1.0.0` with the release you want. Git must be installed on your computer.
@@ -23,7 +23,7 @@ Replace `v1.0.0` with the release you want. Git must be installed on your comput
 You can also add it to `Packages/manifest.json`:
 
 ```json
-"com.chottulink.unitysdk": "https://github.com/ConnectingDotsInfotech/chottulink-unity-sdk.git#v1.0.0-beta.2"
+"com.chottulink.unitysdk": "https://github.com/ConnectingDotsInfotech/chottulink-unity-sdk.git#v1.0.0"
 ```
 
 ### Option B: `.unitypackage`
